@@ -283,34 +283,6 @@ export default function Login() {
     }
   }, []);
 
-  useEffect(() => {
-    // Only attempt sync if a valid authenticated session exists; never on unauthenticated login page
-    const token = localStorage.getItem('pm_token');
-    if (!token) return;
-
-    // Proactively sync any custom managers or owners created in admin portal to backend
-    customManagers.forEach((m) => {
-      if (m.email) {
-        apiClient.post('/managers', {
-          name: m.name,
-          email: m.email,
-          phone: m.phone,
-          password: m.password || 'demo123',
-        }).catch(() => {});
-      }
-    });
-    customOwners.forEach((o) => {
-      if (o.email) {
-        apiClient.post('/owners', {
-          name: o.name,
-          email: o.email,
-          phone: o.phone,
-          password: o.password || 'demo123',
-        }).catch(() => {});
-      }
-    });
-  }, [customManagers, customOwners]);
-
   const selectRole = (role) => {
     setForm({
       email: role.credential.email,

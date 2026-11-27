@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { authService } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
     return saved ? JSON.parse(saved) : null;
   });
   const [loading, setLoading] = useState(false);
+  const isLoggingOutRef = useRef(false);
 
   const login = useCallback(async (email, password, role) => {
     setLoading(true);
@@ -27,11 +28,19 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
-    localStorage.removeItem('pm_user');
-    localStorage.removeItem('pm_token');
-    localStorage.removeItem('pm_refresh_token');
-    setUser(null);
+    if (isLoggingOutRef.current) return;
+    isLoggingOutRef.current = true;
+    try {
+      await authService.logout();
+    } catch {
+      // ignore
+    } finally {
+      localStorage.removeItem('pm_user');
+      localStorage.removeItem('pm_token');
+      localStorage.removeItem('pm_refresh_token');
+      setUser(null);
+      isLoggingOutRef.current = false;
+    }
   }, []);
 
   const switchRole = useCallback(async (role) => {
@@ -40,6 +49,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleSessionExpired = () => {
+      if (isLoggingOutRef.current) return;
       logout();
     };
     window.addEventListener('auth:session-expired', handleSessionExpired);

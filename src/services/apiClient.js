@@ -77,7 +77,10 @@ class ApiClient {
     const response = await fetch(url, config);
 
     // Handle 401 Unauthorized with silent auto-refresh
-    const isAuthEndpoint = endpoint.includes('/auth/login') || endpoint.includes('/auth/refresh-token');
+    const isAuthEndpoint =
+      endpoint.includes('/auth/login') ||
+      endpoint.includes('/auth/refresh-token') ||
+      endpoint.includes('/auth/logout');
     if (response.status === 401 && !options._retry && !isAuthEndpoint) {
       options._retry = true;
 
@@ -96,8 +99,12 @@ class ApiClient {
             console.warn('⚠️ Session refresh failed, clearing stale session:', refreshErr.message);
             localStorage.removeItem('pm_token');
             localStorage.removeItem('pm_refresh_token');
-            if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined' && !this.sessionExpiredDispatched) {
+              this.sessionExpiredDispatched = true;
               window.dispatchEvent(new CustomEvent('auth:session-expired'));
+              setTimeout(() => {
+                this.sessionExpiredDispatched = false;
+              }, 3000);
             }
           }
         } else {
@@ -114,8 +121,12 @@ class ApiClient {
         }
       } else {
         localStorage.removeItem('pm_token');
-        if (typeof window !== 'undefined') {
+        if (typeof window !== 'undefined' && !this.sessionExpiredDispatched) {
+          this.sessionExpiredDispatched = true;
           window.dispatchEvent(new CustomEvent('auth:session-expired'));
+          setTimeout(() => {
+            this.sessionExpiredDispatched = false;
+          }, 3000);
         }
       }
     }

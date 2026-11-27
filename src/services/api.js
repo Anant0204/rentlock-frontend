@@ -267,14 +267,19 @@ export const authService = {
   },
 
   logout: async () => {
-    try {
-      await apiClient.post('/auth/logout');
-    } catch (err) {
-      void err;
-    }
+    const token = localStorage.getItem('pm_token');
     localStorage.removeItem('pm_token');
     localStorage.removeItem('pm_refresh_token');
     localStorage.removeItem('pm_user_permissions');
+    localStorage.removeItem('pm_user');
+
+    if (token) {
+      try {
+        await apiClient.post('/auth/logout');
+      } catch {
+        // Silently catch and never re-trigger errors
+      }
+    }
     return { success: true };
   },
 
